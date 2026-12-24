@@ -1,0 +1,317 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Aperture, CalendarClock, Files, Plus, Search, Trash2, Wallet, X } from "lucide-react";
+import { deadline, shift } from "../lib/dates.mjs";
+
+import type { Contract } from "../db/store";
+import { listContracts, createContract, removeContract } from "./actions";
+const key = "pactlens.records.v1";
+const todayLocal = () => new Date().toLocaleDateString("sv-SE");
+const money = (n: number) =>
+  n.toLocaleString("en-IE", { style: "currency", currency: "EUR", minimumFractionDigits: 0 });
+const format = (date: string) =>
+  new Date(date).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+function samples(today: string): Contract[] {
+  return ["Northstar Cloud", "Forma Studio", "Orbit Analytics", "Helio CRM", "Papertrail Docs"].map(
+    (vendor, i) => ({
+      id: String(i),
+      vendor,
+      annual: [8400, 2160, 4800, 6000, 960][i],
+      end: shift(today, [35, 49, 102, 125, 240][i]),
+      notice: [30, 30, 60, 30, 90][i],
+    }),
+  );
+}
+
+export default function Dashboard({ cloud }: { cloud: boolean }) {
+  const [busy, setBusy] = useState(cloud);
+  const [failed, setFailed] = useState(false);
+  const [today, setToday] = useState("");
+  const [records, setRecords] = useState<Contract[]>([]);
+  const [demo, setDemo] = useState(true);
+  const [query, setQuery] = useState("");
+  const [error, setError] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    setToday(todayLocal());
+    let current = true;
+    if (cloud) {
+      listContracts()
+        .then((rows) => {
+          if (current) {
+            setRecords(rows);
+            setDemo(!rows.length);
+          }
+        })
+        .catch(() => {
+          if (current) {
+            setFailed(true);
+            setError("Could not load contracts. Refresh to retry.");
+          }
+        })
+        .finally(() => {
+          if (current) setBusy(false);
+        });
+    } else
+      try {
+        const saved = localStorage.getItem(key);
+        if (saved) {
+          setRecords(JSON.parse(saved));
+          setDemo(false);
+        }
+      } catch {
+        setError("Browser storage unavailable. Changes may be lost on refresh.");
+      }
+    const timer = setInterval(() => setToday(todayLocal()), 60000);
+    return () => {
+      current = false;
+      clearInterval(timer);
+    };
+  }, [cloud]);
+  function save(next: Contract[]) {
+    setRecords(next);
+    if (cloud) return;
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      setError("Changes are temporary because browser storage is unavailable.");
+    }
+  }
+  if (!today) return <main>Loading PactLens…</main>;
+  const rows = (demo ? samples(today) : records)
+    .map((r) => ({ ...r, ...deadline(r.end, r.notice, today) }))
+    .sort((a, b) => a.remaining - b.remaining);
+  const visible = rows.filter((r) => r.vendor.toLowerCase().includes(query.trim().toLowerCase()));
+  const active = rows.filter((r) => r.end >= today);
+  return (
+    <>
+      <header>
+        <nav>
+          <strong>
+            <Aperture size={28} /> PactLens
+          </strong>
+          <button
+            className="switch"
+            onClick={() => {
+              setDemo(!demo);
+              setQuery("");
+            }}
+          >
+            {demo ? "My contracts" : "View demo"}
+          </button>
+        </nav>
+      </header>
+      <main>
+        <section>
+          <div>
+            <small>{demo ? "DEMO WORKSPACE" : "MY WORKSPACE"}</small>
+            <h1>Contract overview</h1>
+          </div>
+          <button
+            disabled={busy || failed}
+            onClick={() => {
+              setError("");
+              dialog.current?.showModal();
+            }}
+          >
+            <Plus size={18} /> Add contract
+          </button>
+        </section>
+        <p>
+          {demo
+            ? "Exploring sample data. New contracts go to your personal workspace."
+            : cloud
+              ? "Saved in Neon. Access depends on this browser’s cookie until sign-in is available."
+              : "Your entries are stored only in this browser."}
+        </p>
+        {error && <p role="alert">{error}</p>}
+        <div className="stats">
+          <article>
+            <Wallet />
+            Annual spend
+            <b>{money(active.reduce((sum, r) => sum + Math.round(r.annual * 100), 0) / 100)}</b>
+          </article>
+          <article>
+            <Files />
+            Active contracts<b>{active.length}</b>
+          </article>
+          <article>
+            <CalendarClock />
+            Notice due within 30 days
+            <b>{rows.filter((r) => r.remaining >= 0 && r.remaining <= 30).length}</b>
+          </article>
+        </div>
+        <div className="panel">
+          <section>
+            <h2>Notice deadlines</h2>
+            <label className="search">
+              <Search size={17} />
+              <input
+                aria-label="Search vendors"
+                placeholder="Search vendors"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
+          </section>
+          <div className="scroll">
+            <table>
+              <thead>
+                <tr>
+                  {["Vendor", "Annual cost", "Term ends", "Notice", "Give notice by", "Status"].map(
+                    (t) => (
+                      <th key={t}>{t}</th>
+                    ),
+                  )}
+                  {!demo && <th>Remove</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((r) => (
+                  <tr key={r.id}>
+                    <td>
+                      <span className={"avatar a" + (r.vendor.charCodeAt(0) % 4)}>
+                        {r.vendor[0].toUpperCase()}
+                      </span>
+                      {r.vendor}
+                    </td>
+                    <td>{money(r.annual)}</td>
+                    <td>{format(r.end)}</td>
+                    <td>{r.notice} days</td>
+                    <td>{format(r.date)}</td>
+                    <td>
+                      <span
+                        className={r.remaining <= 7 ? "hot" : r.remaining <= 30 ? "soon" : "later"}
+                      >
+                        {r.end < today
+                          ? "Term ended"
+                          : r.remaining < 0
+                            ? "Notice passed"
+                            : r.remaining === 0
+                              ? "Due today"
+                              : r.remaining === 1
+                                ? "1 day left"
+                                : r.remaining + " days left"}
+                      </span>
+                    </td>
+                    {!demo && (
+                      <td>
+                        <button
+                          className="icon"
+                          aria-label={"Remove " + r.vendor}
+                          disabled={busy}
+                          onClick={async () => {
+                            if (!confirm("Remove " + r.vendor + "?")) return;
+                            setBusy(true);
+                            try {
+                              if (cloud) await removeContract(r.id);
+
+                              save(records.filter((x) => x.id !== r.id));
+                            } catch {
+                              setError("Could not remove the contract. Refresh to check.");
+                            } finally {
+                              setBusy(false);
+                            }
+                          }}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {!visible.length && (
+            <p>
+              {rows.length
+                ? "No matching vendors."
+                : "Add your first contract to see its notice deadline."}
+            </p>
+          )}
+        </div>
+        <p>
+          Notice dates subtract calendar days from the term end. Check each agreement for special
+          rules.
+        </p>
+      </main>
+      <dialog ref={dialog}>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const form = e.currentTarget;
+            const data = new FormData(form);
+            setBusy(true);
+            setError("");
+            try {
+              const value = {
+                vendor: String(data.get("vendor")).trim(),
+                annual: Number(data.get("annual")),
+                end: String(data.get("end")),
+                notice: Number(data.get("notice")),
+              };
+              const row = cloud
+                ? await createContract(value)
+                : { ...value, id: crypto.randomUUID() };
+              save([...records, row]);
+              setDemo(false);
+              setQuery("");
+              form.reset();
+              dialog.current?.close();
+            } catch {
+              setError("Save failed. Check Neon and the migration, then refresh before retrying.");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <section>
+            <h2>Add contract</h2>
+            <button
+              className="icon"
+              type="button"
+              aria-label="Close"
+              disabled={busy || failed}
+              onClick={() => {
+                setError("");
+                dialog.current?.close();
+              }}
+            >
+              <X />
+            </button>
+          </section>
+          <p>
+            {cloud
+              ? "Saved in Neon. Clearing cookies will remove your access. Use test data only."
+              : "Saved in this browser under My contracts."}
+          </p>
+          {error && <p role="alert">{error}</p>}
+          <label>
+            Vendor
+            <input required name="vendor" maxLength={70} pattern=".*[^ ].*" />
+          </label>
+          <label>
+            Annual cost (€)
+            <input required type="number" min="0" max="999999999" step="0.01" name="annual" />
+          </label>
+          <label>
+            Term end date
+            <input required type="date" min="1900-01-01" max="9999-12-31" name="end" />
+          </label>
+          <label>
+            Notice period (calendar days)
+            <input required type="number" min="0" max="3650" defaultValue="30" name="notice" />
+          </label>
+          <button disabled={busy}>Save contract</button>
+        </form>
+      </dialog>
+    </>
+  );
+}
