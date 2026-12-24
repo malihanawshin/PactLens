@@ -7,6 +7,7 @@ import { timeline, shift } from "../lib/dates.mjs";
 
 import { ImportPdf, Evidence, type Review } from "./pdf-import";
 import { Pricing, Subscriptions, pricingData } from "./subscriptions";
+import { Assistant } from "./assistant";
 import { SignOut } from "./identity";
 import type { Contract } from "../db/store";
 import { listContracts, createContract, removeContract, updateContract } from "./actions";
@@ -81,7 +82,7 @@ export default function Dashboard({
   preview?: boolean;
 }) {
   const cloud = account !== undefined;
-  const [subscriptions, setSubscriptions] = useState(false);
+  const [tab, setTab] = useState("contracts");
   const [asPlan, setAsPlan] = useState(false);
   const [busy, setBusy] = useState(cloud);
   const [failed, setFailed] = useState(false);
@@ -110,7 +111,7 @@ export default function Dashboard({
   }
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const syncTab = () => setSubscriptions(location.hash === "#subscriptions");
+    const syncTab = () => setTab(location.hash.slice(1) || "contracts");
     syncTab();
     window.addEventListener("hashchange", syncTab);
     setToday(todayLocal());
@@ -193,25 +194,40 @@ export default function Dashboard({
       <main>
         <div className="views" role="group" aria-label="Workspace view">
           <button
-            aria-pressed={!subscriptions}
+            aria-pressed={tab === "contracts"}
             onClick={() => {
               location.hash = "contracts";
-              setSubscriptions(false);
+              setTab("contracts");
             }}
           >
             Contracts
           </button>
           <button
-            aria-pressed={subscriptions}
+            aria-pressed={tab === "subscriptions"}
             onClick={() => {
               location.hash = "subscriptions";
-              setSubscriptions(true);
+              setTab("subscriptions");
             }}
           >
             Subscriptions
           </button>
+          <button
+            aria-pressed={tab === "assistant"}
+            onClick={() => {
+              location.hash = "assistant";
+              setTab("assistant");
+            }}
+          >
+            Assistant
+          </button>
         </div>
-        {subscriptions ? (
+        {tab === "assistant" ? (
+          busy || failed ? (
+            <p role="status">{error || "Loading workspace…"}</p>
+          ) : (
+            <Assistant key={String(demo)} rows={rows} today={today} demo={demo} />
+          )
+        ) : tab === "subscriptions" ? (
           <>
             {error && <p role="alert">{error}</p>}
             <Subscriptions

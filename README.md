@@ -55,6 +55,18 @@ Potential annual savings assume unchanged per-seat prices and keep the largest o
 
 Run `npm run db:migrate` when upgrading a database from Phase 5. The migration adds an optional JSONB field. Existing contracts keep their annual costs until you explicitly opt into tracking.
 
+## Phase 7 — Contract assistant
+
+Open `/demo#assistant` for the public demo or choose **Assistant** in your workspace. No new environment variables are required.
+
+- **Saved records** uses the visible workspace or selected contract. Ask about annual spending, SaaS seat savings, renewal status or upcoming deadlines. These answers use deterministic calculations and list the records used. This mode handles specific question patterns.
+- **PDF search** supports up to five text PDFs per session. Choose **Try sample PDF** and ask “When are invoices payable?” to see the 14-day term on page 2. Use **Search in** to restrict retrieval to one document. Existing saved records do not include PDF content, so attach the original for questions about clauses.
+- **Enable local AI** downloads [Qwen2.5 0.5B Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) from Hugging Face (about 491 MB). Wllama loads the model in a browser worker and can cache the weights locally. Use a recent browser on localhost or HTTPS. Search works without the model.
+
+Retrieval splits pages into overlapping excerpts, applies English and German synonym groups and ranks passages with BM25. Up to four excerpts go to the local model. A draft must match text in a source sentence. The assistant shows the complete sentence and its citation, or falls back to a search excerpt if the draft cannot be checked. Matching text alone does not establish that the clause applies. Read the source and verify any exceptions.
+
+PDF text and questions stay in browser memory. Changing the source clears the conversation. Leaving the assistant, reloading or switching workspace clears the conversation and attachments. Questions are evaluated independently. The local model download may remain cached. No vector database, external inference API or change to Neon is needed.
+
 ## Neon and Drizzle
 
 1. Create a dedicated PactLens development project in Neon. In Connect, copy the pooled and direct PostgreSQL connection strings with SSL enabled.

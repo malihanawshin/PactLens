@@ -14,6 +14,7 @@
   "dependencies": {
     "@neon/auth": "^0.9.0",
     "@neondatabase/serverless": "^1.2.2",
+    "@wllama/wllama": "^4.1.0",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "1.31.0",
     "next": "^16.4.3",

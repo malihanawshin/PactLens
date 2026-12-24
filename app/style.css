@@ -590,3 +590,158 @@ dialog {
     padding: 18px;
   }
 }
+.qa-grid {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.assistant aside {
+  padding: 21px;
+  display: grid;
+  gap: 14px;
+}
+.assistant h2,
+.attach,
+.doc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.assistant .panel p {
+  padding: 0;
+  margin: 0;
+  font-size: 13px;
+}
+.assistant select {
+  width: 100%;
+  margin-top: 7px;
+  background: white;
+  border: 1px solid #dfe3ed;
+  border-radius: 8px;
+  padding: 10px;
+  font: inherit;
+  color: inherit;
+}
+.assistant aside > * {
+  min-width: 0;
+}
+.assistant hr {
+  border: 0;
+  border-top: 1px solid #e6e8f1;
+  width: 100%;
+}
+.attach {
+  position: relative;
+  cursor: pointer;
+  justify-content: center;
+  padding: 11px;
+  border: 1px dashed #9388d9;
+  color: #5041b7;
+  border-radius: 8px;
+  font-weight: bold;
+}
+.attach input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.attach:focus-within {
+  outline: 2px solid #5041b7;
+}
+.doc {
+  justify-content: space-between;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.conversation {
+  display: flex;
+  flex-direction: column;
+  height: clamp(530px, 65vh, 800px);
+}
+.history {
+  overflow: auto;
+  flex: 1;
+  padding: 26px;
+  overflow-wrap: anywhere;
+}
+.conversation form {
+  display: flex;
+  gap: 8px;
+  margin: 15px;
+}
+.conversation form button {
+  width: auto;
+  padding: 12px;
+}
+.welcome {
+  display: grid;
+  gap: 12px;
+  max-width: 480px;
+  margin: 4% auto;
+}
+.welcome svg,
+.conversation summary {
+  color: #5844cd;
+}
+.question {
+  background: #f7f6fe;
+  color: #423498;
+  justify-content: start;
+  text-align: left;
+  line-height: 1.45;
+}
+.asked {
+  margin: 0 0 20px auto;
+  background: #5745c4;
+  color: white;
+  border-radius: 15px 15px 2px 15px;
+  width: fit-content;
+  max-width: 90%;
+  padding: 12px 16px;
+}
+.turn {
+  margin-bottom: 24px;
+}
+.assistant .turn p {
+  font-size: 15px;
+  white-space: pre-wrap;
+  color: #192339;
+  margin: 10px 0;
+}
+.conversation summary {
+  cursor: pointer;
+  font-weight: bold;
+}
+.turn blockquote {
+  margin: 12px 0;
+  border-left: 3px solid #a69ee8;
+  padding: 10px 14px;
+  background: #f7f8fb;
+  line-height: 1.55;
+  font-size: 13px;
+}
+.turn blockquote div {
+  font-weight: bold;
+  margin-bottom: 5px;
+}
+.assistant .panel p[role="alert"] {
+  padding: 6px 16px;
+  color: #a52a38;
+}
+@media (max-width: 760px) {
+  .qa-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .history {
+    padding: 16px;
+  }
+  .views {
+    overflow-x: auto;
+  }
+  .views button {
+    padding: 12px 8px;
+    font-size: 13px;
+  }
+}
