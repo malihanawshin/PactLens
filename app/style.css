@@ -325,3 +325,66 @@ nav {
     width: 100%;
   }
 }
+.pdfpick {
+  position: relative;
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  padding: 32px 12px;
+  border: 2px dashed #b5adea;
+  border-radius: 12px;
+  color: #5041b7;
+  background: #f7f6ff;
+  font-weight: bold;
+}
+.pdfpick input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.pdfpick:focus-within {
+  outline: 2px solid #5041b7;
+}
+dialog.review {
+  width: min(540px, 94%);
+  max-height: 92dvh;
+  overflow-wrap: anywhere;
+}
+.fileinfo {
+  padding: 14px;
+  background: #f4f3fc;
+  border-radius: 10px;
+  margin-top: 12px;
+}
+.fileinfo p {
+  margin: 4px 0 0;
+}
+.source {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 400;
+  color: #5a607a;
+  line-height: 1.45;
+  margin-top: 6px;
+}
+.source b {
+  color: #995117;
+  font-size: 13px;
+  letter-spacing: normal;
+  line-height: 1.4;
+  margin: 0;
+}
+form .confirm {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.confirm input {
+  margin: 0;
+  width: 17px;
+  height: 17px;
+  accent-color: #5844cd;
+}

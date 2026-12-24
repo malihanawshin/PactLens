@@ -29,6 +29,14 @@ With Neon configured, open `/auth/sign-in` to register with email and password o
 
 Each account has one personal workspace. Every contract action checks the Neon session and derives the workspace from the authenticated user ID. Signing back in restores access. Browser-only and legacy anonymous records are never automatically assigned to an account.
 
+## Phase 4 — Review a PDF
+
+Choose **Import PDF** on the dashboard or at `/demo`. Try the [two-page sample](public/pactlens-sample.pdf) or choose a text-based English or German PDF up to 10 MB, 50 pages and 300,000 text characters. The sample should suggest Willow Peak Systems GmbH, €2,400 per year, 31 December 2028 and 60 calendar days.
+
+PDF.js reads the document locally. A nearest-neighbor classifier compares lines with labeled English and German examples using TF-IDF and cosine similarity. Field-specific parsers normalize dates and amounts. Check the original document against the page excerpts, correct the four fields and confirm before saving. Only the approved fields go to the account. The public demo never saves changes.
+
+The classifier is experimental. It can miss line breaks, tables, unusual wording, and exceptions. Missing or conflicting values require manual review. Use OCR first for scans. Month-based notice rules, per-seat prices and automatic currency conversion are outside this version. The worker is copied from the installed PDF.js package by `npm ci`. If install scripts are disabled, run `npm run postinstall`.
+
 ## Neon and Drizzle
 
 1. Create a dedicated PactLens development project in Neon. In Connect, copy the pooled and direct PostgreSQL connection strings with SSL enabled.
@@ -48,4 +56,4 @@ Import only this repository into Vercel with the Next.js preset and default sett
 1. Add password recovery and email verification screens.
 2. Add month-based notice rules and an explanation of how each deadline was calculated.
 3. Use a protected Vercel Cron route to check daily for upcoming deadlines. Track deliveries to avoid duplicate reminders.
-4. Extract terms from synthetic PDFs and require review against quoted source passages before saving.
+4. Expand extraction tests to cover multi-column layouts and scans.

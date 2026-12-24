@@ -8,3 +8,6 @@ next-env.d.ts
 *.pdf
 *.docx
 !.env.example
+
+/public/pdf.worker.min.mjs
+!/public/pactlens-sample.pdf

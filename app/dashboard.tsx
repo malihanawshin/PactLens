@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Aperture, CalendarClock, Files, Plus, Search, Trash2, Wallet, X } from "lucide-react";
 import { deadline, shift } from "../lib/dates.mjs";
 
+import { ImportPdf, Evidence, type Review } from "./pdf-import";
 import { SignOut } from "./identity";
 import type { Contract } from "../db/store";
 import { listContracts, createContract, removeContract } from "./actions";
@@ -45,6 +46,19 @@ export default function Dashboard({
   const [demo, setDemo] = useState(true);
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
+  const [review, setReview] = useState<Review>();
+  const [formKey, setFormKey] = useState(0);
+  function openForm(data?: Review) {
+    setReview(data);
+    setFormKey((k) => k + 1);
+    setError("");
+    dialog.current?.showModal();
+    dialog.current?.scrollTo(0, 0);
+  }
+  function suggestion(field: keyof Review["draft"]) {
+    const items = review?.draft[field];
+    return items?.length === 1 ? items[0].value : "";
+  }
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     setToday(todayLocal());
@@ -129,17 +143,14 @@ export default function Dashboard({
             <small>{demo ? "DEMO WORKSPACE" : "MY WORKSPACE"}</small>
             <h1>Contract overview</h1>
           </div>
-          {!preview && (
-            <button
-              disabled={busy || failed}
-              onClick={() => {
-                setError("");
-                dialog.current?.showModal();
-              }}
-            >
-              <Plus size={18} /> Add contract
-            </button>
-          )}
+          <div className="account">
+            <ImportPdf disabled={busy || failed} review={openForm} />
+            {!preview && (
+              <button disabled={busy || failed} onClick={() => openForm()}>
+                <Plus size={18} /> Add contract
+              </button>
+            )}
+          </div>
         </section>
         <p>
           {preview
@@ -263,10 +274,19 @@ export default function Dashboard({
           rules.
         </p>
       </main>
-      <dialog ref={dialog}>
+      <dialog
+        ref={dialog}
+        className={review ? "review" : ""}
+        onCancel={(e) => {
+          if (busy) e.preventDefault();
+        }}
+        onClose={() => setReview(undefined)}
+      >
         <form
+          key={formKey}
           onSubmit={async (e) => {
             e.preventDefault();
+            if (preview || busy) return;
             const form = e.currentTarget;
             const data = new FormData(form);
             setBusy(true);
@@ -294,7 +314,7 @@ export default function Dashboard({
           }}
         >
           <section>
-            <h2>Add contract</h2>
+            <h2>{review ? "Review contract" : "Add contract"}</h2>
             <button
               className="icon"
               type="button"
@@ -308,29 +328,87 @@ export default function Dashboard({
               <X />
             </button>
           </section>
-          <p>
-            {cloud
-              ? "Saved to your personal workspace."
-              : "Saved in this browser under My contracts."}
-          </p>
+          {review ? (
+            <div className="fileinfo">
+              <b>{review.name}</b>
+              <p>
+                Check each suggestion against the original.{" "}
+                {preview
+                  ? "This demo will not save changes."
+                  : "Only the four fields below will be saved."}
+              </p>
+              {!!review.missingPages.length && (
+                <p role="alert">No text on pages {review.missingPages.join(", ")}.</p>
+              )}
+            </div>
+          ) : (
+            <p>
+              {cloud
+                ? "Saved to your personal workspace."
+                : "Saved in this browser under My contracts."}
+            </p>
+          )}
           {error && <p role="alert">{error}</p>}
           <label>
             Vendor
-            <input required name="vendor" maxLength={70} pattern=".*[^ ].*" />
+            <input
+              required
+              name="vendor"
+              defaultValue={suggestion("vendor")}
+              maxLength={70}
+              pattern=".*[^ ].*"
+            />
+            {review && <Evidence items={review.draft.vendor} />}
           </label>
           <label>
             Annual cost (€)
-            <input required type="number" min="0" max="999999999" step="0.01" name="annual" />
+            <input
+              required
+              type="number"
+              min="0"
+              max="999999999"
+              step="0.01"
+              name="annual"
+              defaultValue={suggestion("annual")}
+            />
+            {review && <Evidence items={review.draft.annual} />}
           </label>
           <label>
             Term end date
-            <input required type="date" min="1900-01-01" max="9999-12-31" name="end" />
+            <input
+              required
+              type="date"
+              min="1900-01-01"
+              max="9999-12-31"
+              name="end"
+              defaultValue={suggestion("end")}
+            />
+            {review && <Evidence items={review.draft.end} />}
           </label>
           <label>
             Notice period (calendar days)
-            <input required type="number" min="0" max="3650" defaultValue="30" name="notice" />
+            <input
+              required
+              type="number"
+              min="0"
+              max="3650"
+              name="notice"
+              defaultValue={review ? suggestion("notice") : "30"}
+            />
+            {review && <Evidence items={review.draft.notice} />}
           </label>
-          <button disabled={busy}>Save contract</button>
+          {preview ? (
+            <a href="/">Open PactLens to save contracts</a>
+          ) : (
+            <>
+              {review && (
+                <label className="confirm">
+                  <input type="checkbox" required />I checked these fields against the PDF.
+                </label>
+              )}
+              <button disabled={busy}>Save contract</button>
+            </>
+          )}
         </form>
       </dialog>
     </>
