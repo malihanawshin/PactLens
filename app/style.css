@@ -255,3 +255,73 @@ form > button {
     padding: 14px;
   }
 }
+.identity {
+  max-width: 430px;
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  padding-top: clamp(34px, 9vh, 110px);
+}
+.identity form {
+  width: 100%;
+  padding: clamp(20px, 5vw, 36px);
+}
+.identity h1 {
+  font-size: 29px;
+  margin: 0;
+}
+.identity p {
+  margin: 8px 0 22px;
+}
+.identity .alternate {
+  background: white;
+  color: #5041b7;
+  margin-top: 12px;
+  padding: 10px 0;
+}
+.identity .divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #657189;
+  font-size: 13px;
+  margin: 22px 0;
+}
+.divider:before,
+.divider:after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #dfe3ed;
+}
+.account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.account span {
+  overflow-wrap: anywhere;
+  color: #53617b;
+}
+a {
+  color: #5041b7;
+  text-underline-offset: 3px;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+[role="alert"] {
+  color: #a52a38;
+}
+nav {
+  height: auto;
+  min-height: 74px;
+  padding: 12px 0;
+}
+@media (max-width: 720px) {
+  .account span {
+    width: 100%;
+  }
+}

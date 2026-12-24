@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Aperture, CalendarClock, Files, Plus, Search, Trash2, Wallet, X } from "lucide-react";
 import { deadline, shift } from "../lib/dates.mjs";
 
+import { SignOut } from "./identity";
 import type { Contract } from "../db/store";
 import { listContracts, createContract, removeContract } from "./actions";
 const key = "pactlens.records.v1";
@@ -29,7 +30,14 @@ function samples(today: string): Contract[] {
   );
 }
 
-export default function Dashboard({ cloud }: { cloud: boolean }) {
+export default function Dashboard({
+  account,
+  preview = false,
+}: {
+  account?: string;
+  preview?: boolean;
+}) {
+  const cloud = account !== undefined;
   const [busy, setBusy] = useState(cloud);
   const [failed, setFailed] = useState(false);
   const [today, setToday] = useState("");
@@ -46,7 +54,7 @@ export default function Dashboard({ cloud }: { cloud: boolean }) {
         .then((rows) => {
           if (current) {
             setRecords(rows);
-            setDemo(!rows.length);
+            setDemo(false);
           }
         })
         .catch(() => {
@@ -58,7 +66,7 @@ export default function Dashboard({ cloud }: { cloud: boolean }) {
         .finally(() => {
           if (current) setBusy(false);
         });
-    } else
+    } else if (!preview)
       try {
         const saved = localStorage.getItem(key);
         if (saved) {
@@ -73,7 +81,7 @@ export default function Dashboard({ cloud }: { cloud: boolean }) {
       current = false;
       clearInterval(timer);
     };
-  }, [cloud]);
+  }, [cloud, preview]);
   function save(next: Contract[]) {
     setRecords(next);
     if (cloud) return;
@@ -96,15 +104,23 @@ export default function Dashboard({ cloud }: { cloud: boolean }) {
           <strong>
             <Aperture size={28} /> PactLens
           </strong>
-          <button
-            className="switch"
-            onClick={() => {
-              setDemo(!demo);
-              setQuery("");
-            }}
-          >
-            {demo ? "My contracts" : "View demo"}
-          </button>
+          {preview ? (
+            <a href="/">Open PactLens</a>
+          ) : (
+            <div className="account">
+              {account && <span>{account}</span>}
+              <button
+                className="switch"
+                onClick={() => {
+                  setDemo(!demo);
+                  setQuery("");
+                }}
+              >
+                {demo ? "My contracts" : "View demo"}
+              </button>
+              {cloud && <SignOut />}
+            </div>
+          )}
         </nav>
       </header>
       <main>
@@ -113,22 +129,26 @@ export default function Dashboard({ cloud }: { cloud: boolean }) {
             <small>{demo ? "DEMO WORKSPACE" : "MY WORKSPACE"}</small>
             <h1>Contract overview</h1>
           </div>
-          <button
-            disabled={busy || failed}
-            onClick={() => {
-              setError("");
-              dialog.current?.showModal();
-            }}
-          >
-            <Plus size={18} /> Add contract
-          </button>
+          {!preview && (
+            <button
+              disabled={busy || failed}
+              onClick={() => {
+                setError("");
+                dialog.current?.showModal();
+              }}
+            >
+              <Plus size={18} /> Add contract
+            </button>
+          )}
         </section>
         <p>
-          {demo
-            ? "Exploring sample data. New contracts go to your personal workspace."
-            : cloud
-              ? "Saved in Neon. Access depends on this browser’s cookie until sign-in is available."
-              : "Your entries are stored only in this browser."}
+          {preview
+            ? "Explore fictional contracts and their notice deadlines."
+            : demo
+              ? "Exploring sample data. New contracts go to your personal workspace."
+              : cloud
+                ? "Your contracts are saved to your PactLens account."
+                : "Your entries are stored only in this browser."}
         </p>
         {error && <p role="alert">{error}</p>}
         <div className="stats">
@@ -210,7 +230,8 @@ export default function Dashboard({ cloud }: { cloud: boolean }) {
                             if (!confirm("Remove " + r.vendor + "?")) return;
                             setBusy(true);
                             try {
-                              if (cloud) await removeContract(r.id);
+                              if (cloud && !(await removeContract(r.id)))
+                                throw Error("Contract unavailable");
 
                               save(records.filter((x) => x.id !== r.id));
                             } catch {
@@ -266,7 +287,7 @@ export default function Dashboard({ cloud }: { cloud: boolean }) {
               form.reset();
               dialog.current?.close();
             } catch {
-              setError("Save failed. Check Neon and the migration, then refresh before retrying.");
+              setError("Save failed. Refresh to check your sign-in and try again.");
             } finally {
               setBusy(false);
             }
@@ -289,7 +310,7 @@ export default function Dashboard({ cloud }: { cloud: boolean }) {
           </section>
           <p>
             {cloud
-              ? "Saved in Neon. Clearing cookies will remove your access. Use test data only."
+              ? "Saved to your personal workspace."
               : "Saved in this browser under My contracts."}
           </p>
           {error && <p role="alert">{error}</p>}

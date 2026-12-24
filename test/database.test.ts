@@ -28,3 +28,12 @@ test("migration, validation, exact cents and workspace isolation", async () => {
     await db.$client.close();
   }
 });
+
+import { workspaceFor } from "../lib/workspace";
+test("workspace requires an identity and follows the same user across sessions", () => {
+  assert.throws(() => workspaceFor(null));
+  assert.throws(() => workspaceFor({ user: { id: "" } }));
+  const first = workspaceFor({ user: { id: "a" } });
+  assert.equal(first, workspaceFor({ user: { id: "a" } }));
+  assert.notEqual(first, workspaceFor({ user: { id: "b" } }));
+});
