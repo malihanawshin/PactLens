@@ -3,27 +3,36 @@ import type { PgDatabase } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { contracts as table } from "./schema";
 
-export const input = z.object({
-  vendor: z
-    .string()
-    .trim()
-    .min(1)
-    .max(70)
-    .regex(/^[^\0]+$/),
-  annual: z
-    .number()
-    .min(0)
-    .max(999999999)
-    .refine((n) => Number(n.toFixed(2)) === n),
-  notice: z.int().min(0).max(3650),
-  end: z.iso.date().refine((d) => d >= "1900-01-01"),
-});
+export const input = z
+  .object({
+    vendor: z
+      .string()
+      .trim()
+      .min(1)
+      .max(70)
+      .regex(/^[^\0]+$/),
+    annual: z
+      .number()
+      .min(0)
+      .max(999999999)
+      .refine((n) => Number(n.toFixed(2)) === n),
+    notice: z.int().min(0).max(3650),
+    noticeMonths: z.int().min(1).max(120).nullable().default(null),
+    renewal: z.enum(["unknown", "automatic", "manual"]).default("unknown"),
+    renewalMonths: z.int().min(1).max(120).nullable().default(null),
+    end: z.iso.date().refine((d) => d >= "1900-01-01"),
+  })
+  .refine((r) => r.noticeMonths === null || r.notice === 0)
+  .refine((r) => r.renewalMonths === null || r.renewal === "automatic");
 export type Contract = z.infer<typeof input> & { id: string };
 const fields = {
   id: table.id,
   vendor: table.vendor,
   annual: table.annual,
   notice: table.notice,
+  noticeMonths: table.noticeMonths,
+  renewal: table.renewal,
+  renewalMonths: table.renewalMonths,
   end: table.end,
 };
 const decode = (r: Omit<Contract, "annual"> & { annual: string }) => ({
@@ -32,7 +41,7 @@ const decode = (r: Omit<Contract, "annual"> & { annual: string }) => ({
 });
 
 export function store(
-  db: Pick<PgDatabase<any>, "select" | "insert" | "delete">,
+  db: Pick<PgDatabase<any>, "select" | "insert" | "update" | "delete">,
   workspace: string,
 ) {
   const owned = eq(table.workspace, workspace);
@@ -46,6 +55,16 @@ export function store(
         .insert(table)
         .values({ ...r, annual: r.annual.toFixed(2), workspace })
         .returning(fields);
+      return decode(row);
+    },
+    async update(id: string, value: unknown) {
+      const r = input.parse(value);
+      const [row] = await db
+        .update(table)
+        .set({ ...r, annual: r.annual.toFixed(2) })
+        .where(and(owned, eq(table.id, z.uuid().parse(id))))
+        .returning(fields);
+      if (!row) throw Error("Contract unavailable");
       return decode(row);
     },
     async remove(id: string) {

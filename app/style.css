@@ -388,3 +388,57 @@ form .confirm {
   height: 17px;
   accent-color: #5844cd;
 }
+.renewal {
+  font-size: 12px;
+  color: #627087;
+  font-weight: 400;
+  margin: 1px 0 0 46px;
+}
+.date-link {
+  background: transparent;
+  color: #5041b7;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  padding: 6px 0;
+}
+.notice-fields {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 12px;
+}
+.notice-fields label {
+  margin: 0;
+  min-width: 0;
+}
+form select {
+  font: inherit;
+  font-weight: 400;
+  color: inherit;
+  background: white;
+  margin-top: 7px;
+  padding: 10px 6px;
+  width: 100%;
+  border: 1px solid #dfe3ed;
+  border-radius: 8px;
+  height: 40px;
+}
+.calculation {
+  padding: 16px;
+  border-radius: 12px;
+  background: #f4f3fc;
+  margin: 18px 0;
+  line-height: 1.55;
+}
+.calculation h3 {
+  margin: 4px 0;
+  font-size: 21px;
+}
+.calculation p {
+  margin: 6px 0 10px;
+}
+.calculation p:last-child {
+  margin-bottom: 0;
+}
+dialog {
+  overflow-wrap: anywhere;
+}

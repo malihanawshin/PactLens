@@ -20,3 +20,6 @@ export async function createContract(value: unknown) {
 export async function removeContract(id: string) {
   return (await repository()).remove(id);
 }
+export async function updateContract(id: string, value: unknown) {
+  return (await repository()).update(id, value);
+}

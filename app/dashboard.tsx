@@ -2,23 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Aperture, CalendarClock, Files, Plus, Search, Trash2, Wallet, X } from "lucide-react";
-import { deadline, shift } from "../lib/dates.mjs";
+import { Explanation, TermsEditor, format, renewalLabel } from "./terms";
+import { timeline, shift } from "../lib/dates.mjs";
 
 import { ImportPdf, Evidence, type Review } from "./pdf-import";
 import { SignOut } from "./identity";
 import type { Contract } from "../db/store";
-import { listContracts, createContract, removeContract } from "./actions";
+import { listContracts, createContract, removeContract, updateContract } from "./actions";
 const key = "pactlens.records.v1";
 const todayLocal = () => new Date().toLocaleDateString("sv-SE");
 const money = (n: number) =>
   n.toLocaleString("en-IE", { style: "currency", currency: "EUR", minimumFractionDigits: 0 });
-const format = (date: string) =>
-  new Date(date).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
 function samples(today: string): Contract[] {
   return ["Northstar Cloud", "Forma Studio", "Orbit Analytics", "Helio CRM", "Papertrail Docs"].map(
     (vendor, i) => ({
@@ -26,7 +20,10 @@ function samples(today: string): Contract[] {
       vendor,
       annual: [8400, 2160, 4800, 6000, 960][i],
       end: shift(today, [35, 49, 102, 125, 240][i]),
-      notice: [30, 30, 60, 30, 90][i],
+      notice: [30, 0, 60, 30, 0][i],
+      noticeMonths: [null, 1, null, null, 3][i],
+      renewal: i === 2 ? "manual" : i === 3 ? "unknown" : "automatic",
+      renewalMonths: [12, 6, null, null, 12][i],
     }),
   );
 }
@@ -48,7 +45,11 @@ export default function Dashboard({
   const [error, setError] = useState("");
   const [review, setReview] = useState<Review>();
   const [formKey, setFormKey] = useState(0);
-  function openForm(data?: Review) {
+  const [editing, setEditing] = useState<Contract>();
+  const [selected, setSelected] = useState<Contract>();
+  const detail = useRef<HTMLDialogElement>(null);
+  function openForm(data?: Review, record?: Contract) {
+    setEditing(record);
     setReview(data);
     setFormKey((k) => k + 1);
     setError("");
@@ -107,7 +108,7 @@ export default function Dashboard({
   }
   if (!today) return <main>Loading PactLens…</main>;
   const rows = (demo ? samples(today) : records)
-    .map((r) => ({ ...r, ...deadline(r.end, r.notice, today) }))
+    .map((r) => ({ ...r, ...timeline(r, today) }))
     .sort((a, b) => a.remaining - b.remaining);
   const visible = rows.filter((r) => r.vendor.toLowerCase().includes(query.trim().toLowerCase()));
   const active = rows.filter((r) => r.end >= today);
@@ -211,11 +212,23 @@ export default function Dashboard({
                         {r.vendor[0].toUpperCase()}
                       </span>
                       {r.vendor}
+                      <div className="renewal">{renewalLabel(r)}</div>
                     </td>
                     <td>{money(r.annual)}</td>
                     <td>{format(r.end)}</td>
-                    <td>{r.notice} days</td>
-                    <td>{format(r.date)}</td>
+                    <td>{r.period}</td>
+                    <td>
+                      <button
+                        className="date-link"
+                        aria-label={"Explain deadline for " + r.vendor}
+                        onClick={() => {
+                          setSelected(r);
+                          detail.current?.showModal();
+                        }}
+                      >
+                        {format(r.date)}
+                      </button>
+                    </td>
                     <td>
                       <span
                         className={r.remaining <= 7 ? "hot" : r.remaining <= 30 ? "soon" : "later"}
@@ -270,10 +283,29 @@ export default function Dashboard({
           )}
         </div>
         <p>
-          Notice dates subtract calendar days from the term end. Check each agreement for special
-          rules.
+          Select a notice date to see the calculation. Check the original clause for special rules.
         </p>
       </main>
+      <dialog ref={detail} aria-label="Deadline calculation">
+        <section>
+          <h2>{selected?.vendor}</h2>
+          <button className="icon" aria-label="Close" onClick={() => detail.current?.close()}>
+            <X />
+          </button>
+        </section>
+        {selected && <Explanation terms={selected} today={today} />}
+        {!demo && selected && (
+          <button
+            disabled={busy}
+            onClick={() => {
+              detail.current?.close();
+              openForm(undefined, selected);
+            }}
+          >
+            Edit contract
+          </button>
+        )}
+      </dialog>
       <dialog
         ref={dialog}
         className={review ? "review" : ""}
@@ -296,12 +328,19 @@ export default function Dashboard({
                 vendor: String(data.get("vendor")).trim(),
                 annual: Number(data.get("annual")),
                 end: String(data.get("end")),
-                notice: Number(data.get("notice")),
+                notice: data.get("unit") === "days" ? Number(data.get("notice")) : 0,
+                noticeMonths: data.get("unit") === "months" ? Number(data.get("notice")) : null,
+                renewal: data.get("renewal") as Contract["renewal"],
+                renewalMonths: Number(data.get("renewalMonths")) || null,
               };
               const row = cloud
-                ? await createContract(value)
-                : { ...value, id: crypto.randomUUID() };
-              save([...records, row]);
+                ? editing
+                  ? await updateContract(editing.id, value)
+                  : await createContract(value)
+                : { ...value, id: editing?.id ?? crypto.randomUUID() };
+              save(
+                editing ? records.map((r) => (r.id === editing.id ? row : r)) : [...records, row],
+              );
               setDemo(false);
               setQuery("");
               form.reset();
@@ -314,7 +353,7 @@ export default function Dashboard({
           }}
         >
           <section>
-            <h2>{review ? "Review contract" : "Add contract"}</h2>
+            <h2>{review ? "Review contract" : editing ? "Edit contract" : "Add contract"}</h2>
             <button
               className="icon"
               type="button"
@@ -335,7 +374,7 @@ export default function Dashboard({
                 Check each suggestion against the original.{" "}
                 {preview
                   ? "This demo will not save changes."
-                  : "Only the four fields below will be saved."}
+                  : "Only the fields below will be saved."}
               </p>
               {!!review.missingPages.length && (
                 <p role="alert">No text on pages {review.missingPages.join(", ")}.</p>
@@ -354,7 +393,7 @@ export default function Dashboard({
             <input
               required
               name="vendor"
-              defaultValue={suggestion("vendor")}
+              defaultValue={editing?.vendor ?? suggestion("vendor")}
               maxLength={70}
               pattern=".*[^ ].*"
             />
@@ -369,34 +408,11 @@ export default function Dashboard({
               max="999999999"
               step="0.01"
               name="annual"
-              defaultValue={suggestion("annual")}
+              defaultValue={editing?.annual ?? suggestion("annual")}
             />
             {review && <Evidence items={review.draft.annual} />}
           </label>
-          <label>
-            Term end date
-            <input
-              required
-              type="date"
-              min="1900-01-01"
-              max="9999-12-31"
-              name="end"
-              defaultValue={suggestion("end")}
-            />
-            {review && <Evidence items={review.draft.end} />}
-          </label>
-          <label>
-            Notice period (calendar days)
-            <input
-              required
-              type="number"
-              min="0"
-              max="3650"
-              name="notice"
-              defaultValue={review ? suggestion("notice") : "30"}
-            />
-            {review && <Evidence items={review.draft.notice} />}
-          </label>
+          <TermsEditor initial={editing} review={review} today={today} />
           {preview ? (
             <a href="/">Open PactLens to save contracts</a>
           ) : (

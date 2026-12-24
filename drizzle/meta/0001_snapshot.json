@@ -1,0 +1,132 @@
+{
+  "id": "08519eef-3c7c-4018-9cee-b598686fb2b4",
+  "prevId": "c59a636f-8c1f-451f-82c0-86e035566686",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.contracts": {
+      "name": "contracts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "workspace_hash": {
+          "name": "workspace_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vendor": {
+          "name": "vendor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "annual_eur": {
+          "name": "annual_eur",
+          "type": "numeric(11, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "term_end": {
+          "name": "term_end",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "notice_days": {
+          "name": "notice_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "notice_months": {
+          "name": "notice_months",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "renewal": {
+          "name": "renewal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'unknown'"
+        },
+        "renewal_months": {
+          "name": "renewal_months",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "contracts_workspace_idx": {
+          "name": "contracts_workspace_idx",
+          "columns": [
+            {
+              "expression": "workspace_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "vendor_length": {
+          "name": "vendor_length",
+          "value": "length(trim(\"contracts\".\"vendor\")) between 1 and 70"
+        },
+        "annual_range": {
+          "name": "annual_range",
+          "value": "\"contracts\".\"annual_eur\" between 0 and 999999999"
+        },
+        "notice_months_range": {
+          "name": "notice_months_range",
+          "value": "\"contracts\".\"notice_months\" is null or (\"contracts\".\"notice_days\"=0 and \"contracts\".\"notice_months\" between 1 and 120)"
+        },
+        "renewal_rule": {
+          "name": "renewal_rule",
+          "value": "\"contracts\".\"renewal\" in ('unknown','automatic','manual') and (\"contracts\".\"renewal_months\" is null or (\"contracts\".\"renewal\"='automatic' and \"contracts\".\"renewal_months\" between 1 and 120))"
+        },
+        "notice_range": {
+          "name": "notice_range",
+          "value": "\"contracts\".\"notice_days\" between 0 and 3650"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

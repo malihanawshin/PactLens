@@ -1,3 +1,4 @@
+import { terms } from "./clauses";
 import { shift } from "./dates.mjs";
 
 const examples = {
@@ -78,8 +79,8 @@ const examples = {
   ],
 };
 type Field = Exclude<keyof typeof examples, "other">;
-export type Finding = { page: number; quote: string; value: string };
-export type Draft = Partial<Record<Field, Finding[]>>;
+export type Finding = { page: number; quote: string; value: string; unit?: string };
+export type Draft = Partial<Record<Field | "renewal" | "renewalMonths", Finding[]>>;
 
 // Nearest-neighbor text classification using binary TF-IDF and cosine similarity.
 const words = (s: string) => new Set(s.toLowerCase().match(/\p{L}+/gu));
@@ -175,17 +176,6 @@ function parse(field: Field, line: string) {
       ?.trim();
   if (field === "end" && !/offer|angebot|warranty|garantie|payment/i.test(line)) return date(line);
   if (field === "annual") return amount(line);
-  if (
-    field === "notice" &&
-    !/business|working|werkta|arbeitsta|payment|invoice|breach|month|monat|week|woche|late|default/i.test(
-      line,
-    )
-  ) {
-    const hits = [
-      ...line.matchAll(/\b(\d{1,4})[\s-]*(?:calendar\s+days?|days?|(?:kalender)?tage?n?)\b/gi),
-    ];
-    if (hits.length === 1 && +hits[0][1] <= 3650) return String(+hits[0][1]);
-  }
 }
 
 export function extract(pages: string[]) {
@@ -199,13 +189,18 @@ export function extract(pages: string[]) {
       let quote = lines[j];
       if (quote.endsWith(":") && lines[j + 1]) quote += " " + lines[j + 1];
       if (quote.length > 450) continue;
+      const add = (field: keyof Draft, value?: string, unit?: string) => {
+        if (!value) return;
+        const found = (draft[field] ??= []);
+        if (found.length < 3 && !found.some((f) => f.value === value && f.unit === unit))
+          found.push({ page: i + 1, value, quote, unit });
+      };
+      const clause = terms(quote);
+      add("renewal", clause.renewal);
+      add("renewalMonths", clause.renewalMonths);
+      add("notice", clause.notice, clause.unit);
       const field = classify(quote);
-      if (field === "other") continue;
-      const value = parse(field, quote);
-      if (!value) continue;
-      const found = (draft[field] ??= []);
-      if (found.length < 3 && !found.some((f) => f.value === value))
-        found.push({ page: i + 1, value, quote });
+      if (field !== "other" && field !== "notice") add(field, parse(field, quote));
     }
   });
   return draft;

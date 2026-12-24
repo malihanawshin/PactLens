@@ -14,7 +14,7 @@ export function Evidence({ items }: { items?: Finding[] }) {
         <>
           {items.length > 1 && <b>Conflicting values. Check the original.</b>}
           {items.map((item) => (
-            <span key={item.value}>
+            <span key={item.value + item.unit}>
               Page {item.page} · “{item.quote}”
             </span>
           ))}

@@ -15,7 +15,7 @@ Open http://localhost:3000. Run `npm test` to check the date rules, migration, i
 
 ## How it works
 
-The Next.js and TypeScript app subtracts whole calendar days from each term end date. It compares dates with the browser's local day using UTC date arithmetic to avoid daylight saving offsets. It assumes contracts are active through their end date. The annual total sums entered annual amounts in euros for those contracts.
+The Next.js and TypeScript app subtracts whole calendar days or months from each term end date. It compares dates with the browser's local day using UTC date arithmetic to avoid daylight saving offsets. It assumes contracts are active through their end date. The annual total sums entered annual amounts in euros for those contracts.
 
 Without `DATABASE_URL`, personal entries stay in local storage for the current browser and origin. Anyone using that browser profile can see them. Clearing site data removes them.
 
@@ -31,11 +31,19 @@ Each account has one personal workspace. Every contract action checks the Neon s
 
 ## Phase 4 — Review a PDF
 
-Choose **Import PDF** on the dashboard or at `/demo`. Try the [two-page sample](public/pactlens-sample.pdf) or choose a text-based English or German PDF up to 10 MB, 50 pages and 300,000 text characters. The sample should suggest Willow Peak Systems GmbH, €2,400 per year, 31 December 2028 and 60 calendar days.
+Choose **Import PDF** on the dashboard or at `/demo`. Try the [two-page sample](public/pactlens-sample.pdf) or choose a text-based English or German PDF up to 10 MB, 50 pages and 300,000 text characters. The sample should suggest Willow Peak Systems GmbH, €2,400 per year, 31 December 2028, three months of notice and automatic renewal every 12 months.
 
-PDF.js reads the document locally. A nearest-neighbor classifier compares lines with labeled English and German examples using TF-IDF and cosine similarity. Field-specific parsers normalize dates and amounts. Check the original document against the page excerpts, correct the four fields and confirm before saving. Only the approved fields go to the account. The public demo never saves changes.
+PDF.js reads the document locally. A nearest-neighbor classifier compares lines with labeled English and German examples using TF-IDF and cosine similarity. Field-specific parsers normalize dates and amounts. Check the original document against the page excerpts, correct any fields and confirm before saving. Only the approved fields go to the account. The public demo never saves changes.
 
-The classifier is experimental. It can miss line breaks, tables, unusual wording, and exceptions. Missing or conflicting values require manual review. Use OCR first for scans. Month-based notice rules, per-seat prices and automatic currency conversion are outside this version. The worker is copied from the installed PDF.js package by `npm ci`. If install scripts are disabled, run `npm run postinstall`.
+The classifier is experimental. It can miss line breaks, tables, unusual wording, and exceptions. Missing or conflicting values require manual review. Use OCR first for scans. Business-day calculations, per-seat prices and automatic currency conversion are outside this version. The worker is copied from the installed PDF.js package by `npm ci`. If install scripts are disabled, run `npm run postinstall`.
+
+## Phase 5 — Notice deadlines and renewals
+
+Select a date under **Give notice by** to see how it was calculated. Choose **Edit contract** in your personal workspace to change existing terms. Days include weekends and holidays. Months use the same day number in the target month, falling back to its last day when needed. For example, 31 December 2028 minus three months gives 30 September 2028. No holiday or delivery adjustments are applied.
+
+English and German clause patterns suggest renewal status, interval and notice units for review. Unknown status is the default. For automatic renewals with a known interval, the next projected notice is calculated from the original end date. A projection does not confirm renewal, move a missed deadline or change spending. Update the term manually when confirmed. Check special conditions such as quarter-end cutoffs in the original document.
+
+Existing installations should run `npm run db:migrate` before using this version. Old day-based notices are retained.
 
 ## Neon and Drizzle
 
@@ -54,6 +62,6 @@ Import only this repository into Vercel with the Next.js preset and default sett
 ## Roadmap
 
 1. Add password recovery and email verification screens.
-2. Add month-based notice rules and an explanation of how each deadline was calculated.
+2. Support contract-specific quarter-end and business-day rules.
 3. Use a protected Vercel Cron route to check daily for upcoming deadlines. Track deliveries to avoid duplicate reminders.
 4. Expand extraction tests to cover multi-column layouts and scans.
