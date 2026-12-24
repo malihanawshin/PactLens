@@ -15,6 +15,13 @@
       "when": 1798138473636,
       "tag": "0001_deadline_terms",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798142823344,
+      "tag": "0002_subscription_details",
+      "breakpoints": true
     }
   ]
 }

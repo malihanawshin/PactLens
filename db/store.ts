@@ -1,3 +1,4 @@
+import { planSchema, annualCost } from "../lib/spend";
 import { and, eq } from "drizzle-orm";
 import type { PgDatabase } from "drizzle-orm/pg-core";
 import { z } from "zod";
@@ -11,6 +12,7 @@ export const input = z
       .min(1)
       .max(70)
       .regex(/^[^\0]+$/),
+    subscription: planSchema.nullable().default(null),
     annual: z
       .number()
       .min(0)
@@ -22,6 +24,7 @@ export const input = z
     renewalMonths: z.int().min(1).max(120).nullable().default(null),
     end: z.iso.date().refine((d) => d >= "1900-01-01"),
   })
+  .refine((r) => !r.subscription || annualCost(r.subscription) === Math.round(r.annual * 100))
   .refine((r) => r.noticeMonths === null || r.notice === 0)
   .refine((r) => r.renewalMonths === null || r.renewal === "automatic");
 export type Contract = z.infer<typeof input> & { id: string };
@@ -29,6 +32,7 @@ const fields = {
   id: table.id,
   vendor: table.vendor,
   annual: table.annual,
+  subscription: table.subscription,
   notice: table.notice,
   noticeMonths: table.noticeMonths,
   renewal: table.renewal,

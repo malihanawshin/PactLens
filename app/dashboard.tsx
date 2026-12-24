@@ -6,6 +6,7 @@ import { Explanation, TermsEditor, format, renewalLabel } from "./terms";
 import { timeline, shift } from "../lib/dates.mjs";
 
 import { ImportPdf, Evidence, type Review } from "./pdf-import";
+import { Pricing, Subscriptions, pricingData } from "./subscriptions";
 import { SignOut } from "./identity";
 import type { Contract } from "../db/store";
 import { listContracts, createContract, removeContract, updateContract } from "./actions";
@@ -14,9 +15,53 @@ const todayLocal = () => new Date().toLocaleDateString("sv-SE");
 const money = (n: number) =>
   n.toLocaleString("en-IE", { style: "currency", currency: "EUR", minimumFractionDigits: 0 });
 function samples(today: string): Contract[] {
+  const plans: Contract["subscription"][] = [
+    {
+      product: "Cloud Pro",
+      category: "Infrastructure",
+      pricing: "seat",
+      cycle: "monthly",
+      priceCents: 3500,
+      purchased: 20,
+      assigned: 15,
+      minimum: 17,
+    },
+    {
+      product: "Studio Plus",
+      category: "Design",
+      pricing: "seat",
+      cycle: "annual",
+      priceCents: 21600,
+      purchased: 10,
+      assigned: 8,
+      minimum: 5,
+    },
+    null,
+    {
+      product: "CRM Team",
+      category: "Sales",
+      pricing: "seat",
+      cycle: "monthly",
+      priceCents: 2500,
+      purchased: 20,
+      assigned: 19,
+      minimum: 0,
+    },
+    {
+      product: "Docs Unlimited",
+      category: "Productivity",
+      pricing: "flat",
+      cycle: "annual",
+      priceCents: 96000,
+      purchased: 30,
+      assigned: 18,
+      minimum: 0,
+    },
+  ];
   return ["Northstar Cloud", "Forma Studio", "Orbit Analytics", "Helio CRM", "Papertrail Docs"].map(
     (vendor, i) => ({
       id: String(i),
+      subscription: plans[i],
       vendor,
       annual: [8400, 2160, 4800, 6000, 960][i],
       end: shift(today, [35, 49, 102, 125, 240][i]),
@@ -36,6 +81,8 @@ export default function Dashboard({
   preview?: boolean;
 }) {
   const cloud = account !== undefined;
+  const [subscriptions, setSubscriptions] = useState(false);
+  const [asPlan, setAsPlan] = useState(false);
   const [busy, setBusy] = useState(cloud);
   const [failed, setFailed] = useState(false);
   const [today, setToday] = useState("");
@@ -48,7 +95,8 @@ export default function Dashboard({
   const [editing, setEditing] = useState<Contract>();
   const [selected, setSelected] = useState<Contract>();
   const detail = useRef<HTMLDialogElement>(null);
-  function openForm(data?: Review, record?: Contract) {
+  function openForm(data?: Review, record?: Contract, plan = false) {
+    setAsPlan(plan);
     setEditing(record);
     setReview(data);
     setFormKey((k) => k + 1);
@@ -62,6 +110,9 @@ export default function Dashboard({
   }
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
+    const syncTab = () => setSubscriptions(location.hash === "#subscriptions");
+    syncTab();
+    window.addEventListener("hashchange", syncTab);
     setToday(todayLocal());
     let current = true;
     if (cloud) {
@@ -94,6 +145,7 @@ export default function Dashboard({
     const timer = setInterval(() => setToday(todayLocal()), 60000);
     return () => {
       current = false;
+      window.removeEventListener("hashchange", syncTab);
       clearInterval(timer);
     };
   }, [cloud, preview]);
@@ -131,7 +183,7 @@ export default function Dashboard({
                   setQuery("");
                 }}
               >
-                {demo ? "My contracts" : "View demo"}
+                {demo ? "My workspace" : "View demo"}
               </button>
               {cloud && <SignOut />}
             </div>
@@ -139,152 +191,197 @@ export default function Dashboard({
         </nav>
       </header>
       <main>
-        <section>
-          <div>
-            <small>{demo ? "DEMO WORKSPACE" : "MY WORKSPACE"}</small>
-            <h1>Contract overview</h1>
-          </div>
-          <div className="account">
-            <ImportPdf disabled={busy || failed} review={openForm} />
-            {!preview && (
-              <button disabled={busy || failed} onClick={() => openForm()}>
-                <Plus size={18} /> Add contract
-              </button>
-            )}
-          </div>
-        </section>
-        <p>
-          {preview
-            ? "Explore fictional contracts and their notice deadlines."
-            : demo
-              ? "Exploring sample data. New contracts go to your personal workspace."
-              : cloud
-                ? "Your contracts are saved to your PactLens account."
-                : "Your entries are stored only in this browser."}
-        </p>
-        {error && <p role="alert">{error}</p>}
-        <div className="stats">
-          <article>
-            <Wallet />
-            Annual spend
-            <b>{money(active.reduce((sum, r) => sum + Math.round(r.annual * 100), 0) / 100)}</b>
-          </article>
-          <article>
-            <Files />
-            Active contracts<b>{active.length}</b>
-          </article>
-          <article>
-            <CalendarClock />
-            Notice due within 30 days
-            <b>{rows.filter((r) => r.remaining >= 0 && r.remaining <= 30).length}</b>
-          </article>
+        <div className="views" role="group" aria-label="Workspace view">
+          <button
+            aria-pressed={!subscriptions}
+            onClick={() => {
+              location.hash = "contracts";
+              setSubscriptions(false);
+            }}
+          >
+            Contracts
+          </button>
+          <button
+            aria-pressed={subscriptions}
+            onClick={() => {
+              location.hash = "subscriptions";
+              setSubscriptions(true);
+            }}
+          >
+            Subscriptions
+          </button>
         </div>
-        <div className="panel">
-          <section>
-            <h2>Notice deadlines</h2>
-            <label className="search">
-              <Search size={17} />
-              <input
-                aria-label="Search vendors"
-                placeholder="Search vendors"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </label>
-          </section>
-          <div className="scroll">
-            <table>
-              <thead>
-                <tr>
-                  {["Vendor", "Annual cost", "Term ends", "Notice", "Give notice by", "Status"].map(
-                    (t) => (
-                      <th key={t}>{t}</th>
-                    ),
-                  )}
-                  {!demo && <th>Remove</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((r) => (
-                  <tr key={r.id}>
-                    <td>
-                      <span className={"avatar a" + (r.vendor.charCodeAt(0) % 4)}>
-                        {r.vendor[0].toUpperCase()}
-                      </span>
-                      {r.vendor}
-                      <div className="renewal">{renewalLabel(r)}</div>
-                    </td>
-                    <td>{money(r.annual)}</td>
-                    <td>{format(r.end)}</td>
-                    <td>{r.period}</td>
-                    <td>
-                      <button
-                        className="date-link"
-                        aria-label={"Explain deadline for " + r.vendor}
-                        onClick={() => {
-                          setSelected(r);
-                          detail.current?.showModal();
-                        }}
-                      >
-                        {format(r.date)}
-                      </button>
-                    </td>
-                    <td>
-                      <span
-                        className={r.remaining <= 7 ? "hot" : r.remaining <= 30 ? "soon" : "later"}
-                      >
-                        {r.end < today
-                          ? "Term ended"
-                          : r.remaining < 0
-                            ? "Notice passed"
-                            : r.remaining === 0
-                              ? "Due today"
-                              : r.remaining === 1
-                                ? "1 day left"
-                                : r.remaining + " days left"}
-                      </span>
-                    </td>
-                    {!demo && (
-                      <td>
-                        <button
-                          className="icon"
-                          aria-label={"Remove " + r.vendor}
-                          disabled={busy}
-                          onClick={async () => {
-                            if (!confirm("Remove " + r.vendor + "?")) return;
-                            setBusy(true);
-                            try {
-                              if (cloud && !(await removeContract(r.id)))
-                                throw Error("Contract unavailable");
-
-                              save(records.filter((x) => x.id !== r.id));
-                            } catch {
-                              setError("Could not remove the contract. Refresh to check.");
-                            } finally {
-                              setBusy(false);
-                            }
-                          }}
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {!visible.length && (
+        {subscriptions ? (
+          <>
+            {error && <p role="alert">{error}</p>}
+            <Subscriptions
+              key={String(demo) + formKey}
+              rows={rows}
+              demo={demo}
+              today={today}
+              disabled={busy || failed}
+              add={() => openForm(undefined, undefined, true)}
+              edit={(r) => openForm(undefined, r, true)}
+            />
+          </>
+        ) : (
+          <>
+            <section>
+              <div>
+                <small>{demo ? "DEMO WORKSPACE" : "MY WORKSPACE"}</small>
+                <h1>Contract overview</h1>
+              </div>
+              <div className="account">
+                <ImportPdf disabled={busy || failed} review={openForm} />
+                {!preview && (
+                  <button disabled={busy || failed} onClick={() => openForm()}>
+                    <Plus size={18} /> Add contract
+                  </button>
+                )}
+              </div>
+            </section>
             <p>
-              {rows.length
-                ? "No matching vendors."
-                : "Add your first contract to see its notice deadline."}
+              {preview
+                ? "Explore fictional contracts and their notice deadlines."
+                : demo
+                  ? "Exploring sample data. New contracts go to your personal workspace."
+                  : cloud
+                    ? "Your contracts are saved to your PactLens account."
+                    : "Your entries are stored only in this browser."}
             </p>
-          )}
-        </div>
-        <p>
-          Select a notice date to see the calculation. Check the original clause for special rules.
-        </p>
+            {error && <p role="alert">{error}</p>}
+            <div className="stats">
+              <article>
+                <Wallet />
+                Annual spend
+                <b>{money(active.reduce((sum, r) => sum + Math.round(r.annual * 100), 0) / 100)}</b>
+              </article>
+              <article>
+                <Files />
+                Active contracts<b>{active.length}</b>
+              </article>
+              <article>
+                <CalendarClock />
+                Notice due within 30 days
+                <b>{rows.filter((r) => r.remaining >= 0 && r.remaining <= 30).length}</b>
+              </article>
+            </div>
+            <div className="panel">
+              <section>
+                <h2>Notice deadlines</h2>
+                <label className="search">
+                  <Search size={17} />
+                  <input
+                    aria-label="Search vendors"
+                    placeholder="Search vendors"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                </label>
+              </section>
+              <div className="scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      {[
+                        "Vendor",
+                        "Annual cost",
+                        "Term ends",
+                        "Notice",
+                        "Give notice by",
+                        "Status",
+                      ].map((t) => (
+                        <th key={t}>{t}</th>
+                      ))}
+                      {!demo && <th>Remove</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visible.map((r) => (
+                      <tr key={r.id}>
+                        <td>
+                          <span className={"avatar a" + (r.vendor.charCodeAt(0) % 4)}>
+                            {r.vendor[0].toUpperCase()}
+                          </span>
+                          {r.vendor}
+                          <div className="renewal">{renewalLabel(r)}</div>
+                        </td>
+                        <td>{money(r.annual)}</td>
+                        <td>{format(r.end)}</td>
+                        <td>{r.period}</td>
+                        <td>
+                          <button
+                            className="date-link"
+                            aria-label={"Explain deadline for " + r.vendor}
+                            onClick={() => {
+                              setSelected(r);
+                              detail.current?.showModal();
+                            }}
+                          >
+                            {format(r.date)}
+                          </button>
+                        </td>
+                        <td>
+                          <span
+                            className={
+                              r.remaining <= 7 ? "hot" : r.remaining <= 30 ? "soon" : "later"
+                            }
+                          >
+                            {r.end < today
+                              ? "Term ended"
+                              : r.remaining < 0
+                                ? "Notice passed"
+                                : r.remaining === 0
+                                  ? "Due today"
+                                  : r.remaining === 1
+                                    ? "1 day left"
+                                    : r.remaining + " days left"}
+                          </span>
+                        </td>
+                        {!demo && (
+                          <td>
+                            <button
+                              className="icon"
+                              aria-label={"Remove " + r.vendor}
+                              disabled={busy}
+                              onClick={async () => {
+                                if (!confirm("Remove " + r.vendor + "?")) return;
+                                setBusy(true);
+                                try {
+                                  if (cloud && !(await removeContract(r.id)))
+                                    throw Error("Contract unavailable");
+
+                                  save(records.filter((x) => x.id !== r.id));
+                                } catch {
+                                  setError("Could not remove the contract. Refresh to check.");
+                                } finally {
+                                  setBusy(false);
+                                }
+                              }}
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {!visible.length && (
+                <p>
+                  {rows.length
+                    ? "No matching vendors."
+                    : "Add your first contract to see its notice deadline."}
+                </p>
+              )}
+            </div>
+            <p>
+              Select a notice date to see the calculation. Check the original clause for special
+              rules.
+            </p>
+          </>
+        )}
       </main>
       <dialog ref={detail} aria-label="Deadline calculation">
         <section>
@@ -308,7 +405,7 @@ export default function Dashboard({
       </dialog>
       <dialog
         ref={dialog}
-        className={review ? "review" : ""}
+        className="review"
         onCancel={(e) => {
           if (busy) e.preventDefault();
         }}
@@ -326,7 +423,7 @@ export default function Dashboard({
             try {
               const value = {
                 vendor: String(data.get("vendor")).trim(),
-                annual: Number(data.get("annual")),
+                ...pricingData(data),
                 end: String(data.get("end")),
                 notice: data.get("unit") === "days" ? Number(data.get("notice")) : 0,
                 noticeMonths: data.get("unit") === "months" ? Number(data.get("notice")) : null,
@@ -353,7 +450,17 @@ export default function Dashboard({
           }}
         >
           <section>
-            <h2>{review ? "Review contract" : editing ? "Edit contract" : "Add contract"}</h2>
+            <h2>
+              {review
+                ? "Review contract"
+                : asPlan
+                  ? editing
+                    ? "Edit subscription"
+                    : "Add subscription"
+                  : editing
+                    ? "Edit contract"
+                    : "Add contract"}
+            </h2>
             <button
               className="icon"
               type="button"
@@ -384,7 +491,7 @@ export default function Dashboard({
             <p>
               {cloud
                 ? "Saved to your personal workspace."
-                : "Saved in this browser under My contracts."}
+                : "Saved in this browser under My workspace."}
             </p>
           )}
           {error && <p role="alert">{error}</p>}
@@ -399,19 +506,15 @@ export default function Dashboard({
             />
             {review && <Evidence items={review.draft.vendor} />}
           </label>
-          <label>
-            Annual cost (€)
-            <input
-              required
-              type="number"
-              min="0"
-              max="999999999"
-              step="0.01"
-              name="annual"
-              defaultValue={editing?.annual ?? suggestion("annual")}
-            />
-            {review && <Evidence items={review.draft.annual} />}
-          </label>
+          <Pricing
+            initial={editing?.subscription}
+            annual={editing?.annual ?? suggestion("annual")}
+            start={asPlan}
+          />
+          {review && <Evidence items={review.draft.annual} />}
+          {editing?.subscription && (
+            <p>Uncheck SaaS tracking to keep the contract without its subscription details.</p>
+          )}
           <TermsEditor initial={editing} review={review} today={today} />
           {preview ? (
             <a href="/">Open PactLens to save contracts</a>
@@ -422,7 +525,7 @@ export default function Dashboard({
                   <input type="checkbox" required />I checked these fields against the PDF.
                 </label>
               )}
-              <button disabled={busy}>Save contract</button>
+              <button disabled={busy}>{asPlan ? "Save changes" : "Save contract"}</button>
             </>
           )}
         </form>

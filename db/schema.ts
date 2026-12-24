@@ -1,5 +1,7 @@
+import type { Plan } from "../lib/spend";
 import {
   pgTable,
+  jsonb,
   uuid,
   text,
   integer,
@@ -25,6 +27,7 @@ export const contracts = pgTable(
       .notNull()
       .default("unknown"),
     renewalMonths: integer("renewal_months"),
+    subscription: jsonb("subscription").$type<Plan>(),
     created: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [

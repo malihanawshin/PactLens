@@ -11,6 +11,7 @@ test("migration, validation, exact cents and workspace isolation", async () => {
     const a = store(db, "one"),
       b = store(db, "two");
     const data = {
+      subscription: null,
       noticeMonths: null,
       renewal: "unknown",
       renewalMonths: null,
@@ -70,7 +71,9 @@ test("Phase 5 migration preserves existing day notices and leaves renewal unknow
       "INSERT INTO contracts (workspace_hash,vendor,annual_eur,term_end,notice_days) VALUES ('old','Legacy',150,'2028-03-31',45)",
     );
     await db.$client.exec(readFileSync("drizzle/0001_deadline_terms.sql", "utf8"));
+    await db.$client.exec(readFileSync("drizzle/0002_subscription_details.sql", "utf8"));
     const [r] = await store(db, "old").list();
+    assert.equal(r.subscription, null);
     assert.equal(r.notice, 45);
     assert.equal(r.noticeMonths, null);
     assert.equal(r.renewal, "unknown");

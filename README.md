@@ -45,6 +45,16 @@ English and German clause patterns suggest renewal status, interval and notice u
 
 Existing installations should run `npm run db:migrate` before using this version. Old day-based notices are retained.
 
+## Phase 6 — SaaS subscriptions and spend
+
+Try the interactive simulator at `/demo#subscriptions`. In your workspace, choose **Subscriptions → Add subscription** or select an existing contract and choose **Add SaaS details**. You can also enable SaaS tracking when reviewing a PDF. Enter the product, category, billing cycle, price, seat counts and term details. Choose **Edit** to update a plan. Uncheck tracking and save to keep the contract without SaaS details.
+
+Each plan belongs to one contract. Its cost is already included in the contract total. Annual spend uses the billing price multiplied by 12 for monthly billing and by purchased seats for per-seat plans. The monthly figure averages annual spend over 12 months. Ended plans remain in the inventory but are excluded from active totals.
+
+Potential annual savings assume unchanged per-seat prices and keep the largest of the assigned count, minimum commitment and one seat. Flat-rate plans contribute no seat savings. For example, 10 seats at €12.50 monthly cost €1,500 annually. With six assigned and a minimum of eight, removing two at renewal could save €300 per year. The sliders only model scenarios. No vendor account is connected and no licenses are actually removed.
+
+Run `npm run db:migrate` when upgrading a database from Phase 5. The migration adds an optional JSONB field. Existing contracts keep their annual costs until you explicitly opt into tracking.
+
 ## Neon and Drizzle
 
 1. Create a dedicated PactLens development project in Neon. In Connect, copy the pooled and direct PostgreSQL connection strings with SSL enabled.
