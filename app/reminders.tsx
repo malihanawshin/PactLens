@@ -85,6 +85,10 @@ export function Reminders({
                   />
                   Email me at {account}
                 </label>
+                <p>
+                  Emails include vendor names, deadlines and renewal details. The sender’s mailbox
+                  may keep a copy.
+                </p>
                 {!saved.verified && account && <VerifyReminderEmail email={account} />}
               </>
             ) : (
@@ -128,7 +132,10 @@ export function Reminders({
                   {r.day} · {r.count} deadlines · {r.status}
                 </p>
               ))}
-              <p>Accepted means Resend received the request. Inbox delivery is unconfirmed.</p>
+              <p>
+                Accepted means the email provider accepted the message. Inbox delivery is
+                unconfirmed.
+              </p>
             </div>
           )}
         </div>

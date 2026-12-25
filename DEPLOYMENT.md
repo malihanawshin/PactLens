@@ -35,7 +35,8 @@ Import [malihanawshin/PactLens](https://github.com/malihanawshin/PactLens) from 
 | NEON_AUTH_COOKIE_SECRET | First generated value |
 | CRON_SECRET | Second generated value |
 | REMINDER_MODE | preview |
-| RESEND_API_KEY and REMINDER_FROM | Leave unset until activating reminders |
+| GMAIL_USER and GMAIL_APP_PASSWORD | Gmail address and a dedicated Google App Password for Gmail delivery only |
+| RESEND_API_KEY and REMINDER_FROM | Only needed for Resend |
 
 Keep the direct migration URL off the runtime. Check any integration-created variables for environment scope. Keep system environment variables enabled. vercel.json runs `npm run vercel-build` which checks settings before compiling. Production fails on missing cloud settings. A Vercel Preview without credentials uses browser storage. Use a separate test database and Auth instance for signed-in previews. Live reminder mode is rejected in Preview. Rebuild for production with production settings instead of promoting a credential-free preview.
 
@@ -52,7 +53,11 @@ The check uses anonymous requests and expects a public demo, a sign-in page, a r
 - Sign in with Google. Save a fictional contract, sign out, sign back in and check persistence. Confirm a second account cannot see the record. Test email registration and verification separately.
 - Try the sample PDF, check the calculated notice date, open the assistant and verify the reminder preview. Keep real documents out of the demo.
 - Confirm the daily 08:00 UTC job in [Vercel Cron](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs). Run it in preview mode and check for a successful response in function logs. A 401 indicates an authorization problem. A 500 warrants checking the migration, Auth branch and database permissions.
-- To enable sending later, follow [Phase 8](README.md#phase-8--deadline-reminders). Use a verified Resend sender and a restricted sending key, redeploy with live mode, then opt in with a verified test account. Check the first scheduled digest in Resend and the inbox. Provider acceptance alone does not confirm delivery.
+### Activate one email provider
+
+For Gmail, enable [2-Step Verification](https://myaccount.google.com/security) and create a dedicated [Google App Password](https://myaccount.google.com/apppasswords) named PactLens. Save GMAIL_USER and GMAIL_APP_PASSWORD as sensitive Production variables. Never use your normal Google password. Set REMINDER_MODE to `gmail` and redeploy after the credentials are ready. Nodemailer uses smtp.gmail.com on port 465 with TLS. Recipients see the sender address. Gmail may retain messages with contract names and dates in Sent. Use a mailbox appropriate for that data. [Gmail limits and sign-in restrictions](https://nodemailer.com/usage/using-gmail/) make this best suited to a small demo.
+
+For Resend, use REMINDER_MODE=`live` with a verified domain and sending-only key. For either provider, each verified user must opt in under Reminders. Previously saved opt-ins also apply when changing providers. Test with a fictional contract and check the first scheduled digest in the inbox. Provider acceptance alone does not confirm delivery. If an SMTP connection drops during submission, check Sent before retrying to avoid duplicate messages. No automatic fallback between providers occurs.
 
 ## 5. Rollback
 

@@ -88,9 +88,9 @@ The monitor uses UTC dates and the same calendar-month rules as the dashboard. E
 1. Configure the hosted workspace as described below. Check the target database and apply `npm run db:migrate` including `0003_reminders.sql`. The app needs read access to the Neon Auth user table on that branch.
 2. In Vercel production settings, generate a fresh `CRON_SECRET` with `openssl rand -hex 32`. Keep `REMINDER_MODE=preview` initially. All reminder variables are server-only. Never commit secrets.
 3. Deploy to production. [Vercel Cron](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs) calls `GET /api/cron/reminders` daily on the 08:00 UTC schedule in `vercel.json`. Check the function logs. For a manual read-only check after migration, use the same path with `?preview=1` and an Authorization header containing Bearer followed by the cron secret. It returns aggregate counts without claiming or sending any emails.
-4. Verify a sender domain in [Resend](https://resend.com/domains), create a sending-only key and set `RESEND_API_KEY` and `REMINDER_FROM` (an address on that domain). Set `REMINDER_MODE=live` and redeploy. Sign in with a verified email, open Reminders in My workspace, select email delivery and save. Uncheck and save to opt out.
+4. [Configure one email provider](DEPLOYMENT.md#activate-one-email-provider) and redeploy. Use `REMINDER_MODE=gmail` for Gmail via Nodemailer or `REMINDER_MODE=live` for Resend with a verified domain. Sign in with a verified email, open Reminders in My workspace, select email delivery and save. Uncheck and save to opt out.
 
-A database claim per workspace and UTC date prevents overlapping sends. Transient errors get one immediate retry using the same [Resend idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys). Accepted means provider acceptance, not inbox delivery. For a failed run, invoke the authenticated route again the same UTC day. Interrupted claims become eligible after five minutes. This small-workspace implementation sends sequentially within a 60-second function budget. For larger volumes, queue deliveries and enforce provider rate limits.
+A database claim per workspace and UTC date prevents overlapping sends. Gmail sends each digest separately without automatic retries. Transient Resend errors get one immediate retry using the same [Resend idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys). Accepted means provider acceptance, not inbox delivery. For a failed run, invoke the authenticated route again the same UTC day. Interrupted claims become eligible after five minutes. This small-workspace implementation sends sequentially within a 60-second function budget. For larger volumes, queue deliveries and enforce provider rate limits.
 
 ## Vercel deployment
 
@@ -98,6 +98,5 @@ Follow the [production deployment checklist](DEPLOYMENT.md) for environment sett
 
 ## Roadmap
 
-1. Add password recovery and email verification screens.
-2. Support contract-specific quarter-end and business-day rules.
-3. Expand extraction tests to cover multi-column layouts and scans.
+1. Support contract-specific quarter-end and business-day rules.
+2. Expand extraction tests to cover multi-column layouts and scans.

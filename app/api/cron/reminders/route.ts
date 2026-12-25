@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { drizzle } from "drizzle-orm/neon-http";
 import { monitor } from "../../../../db/reminders";
-import { configured, personalWorkspace, resend } from "../../../../lib/resend";
+import { configured, personalWorkspace, openMailer } from "../../../../lib/mail";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -17,22 +17,20 @@ export async function GET(req: Request) {
   )
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   const url = process.env.DATABASE_URL;
-  if (
-    !url ||
-    ((process.env.REMINDER_MODE === "live" || personalWorkspace() !== undefined) && !configured())
-  )
+  const sending = Boolean(process.env.REMINDER_MODE && process.env.REMINDER_MODE !== "preview");
+  if (!url || (sending && !configured()))
     return Response.json({ error: "Missing reminder configuration" }, { status: 503 });
+  let mailer: ReturnType<typeof openMailer> | undefined;
   try {
-    const live = configured() && new URL(req.url).searchParams.get("preview") !== "1";
-    const deliver = live
-      ? resend(process.env.RESEND_API_KEY!, process.env.REMINDER_FROM!)
-      : undefined;
-    const result = await monitor(drizzle(url), new Date(), deliver, personalWorkspace());
+    if (sending && new URL(req.url).searchParams.get("preview") !== "1") mailer = openMailer();
+    const result = await monitor(drizzle(url), new Date(), mailer?.send, personalWorkspace());
     return Response.json(result, {
       status: result.failed ? 502 : 200,
       headers: { "Cache-Control": "no-store" },
     });
   } catch {
     return Response.json({ error: "Reminder check failed" }, { status: 500 });
+  } finally {
+    mailer?.close();
   }
 }

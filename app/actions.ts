@@ -25,7 +25,7 @@ export async function updateContract(id: string, value: unknown) {
 }
 
 import { preferences } from "../db/reminders";
-import { configured, personalWorkspace } from "../lib/resend";
+import { configured, personalWorkspace } from "../lib/mail";
 async function reminderAccount() {
   if (!auth || !process.env.DATABASE_URL) throw Error("Sign in required");
   const { data, error } = await auth.getSession();
