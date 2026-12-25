@@ -1,6 +1,6 @@
 # PactLens
 
-Track contract notice deadlines and annual costs in one place. Try the fictional portfolio or add a contract in your own browser. The demo recalculates its sample dates relative to today.
+Track contract notice deadlines and annual costs in one place. [Try the live demo](https://pactlens.vercel.app/demo) with fictional contracts or [sign in](https://pactlens.vercel.app/) to manage your own. The demo recalculates its sample dates relative to today.
 
 ## Run locally
 
