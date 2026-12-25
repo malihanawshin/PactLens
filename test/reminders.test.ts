@@ -104,6 +104,12 @@ test("verified opt-in, private digests, preview, retries and concurrent invocati
     await a.settings.save(opt);
     await b.settings.save(opt);
     assert.deepEqual((await a.settings.read()).days, [30, 7]);
+    // A personal schedule must never include a second eligible workspace.
+    const restricted = await monitor(db, now, undefined, workspaceFor({ user: a.user }));
+    assert.equal(restricted.due, 2);
+    assert.equal(restricted.digests, 1);
+    assert.equal((await monitor(db, now, undefined, "")).due, 0);
+    assert.equal((await monitor(db, now)).due, 3);
     await db.$client.query('update neon_auth."user" set "emailVerified"=false where id=$1', [
       b.user.id,
     ]);

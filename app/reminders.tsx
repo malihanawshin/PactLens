@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { VerifyReminderEmail } from "./identity";
 import { loadReminders, saveReminders } from "./actions";
 import { defaultDays, offsets, schedule, digest, type ScheduleRecord } from "../lib/reminders";
 
@@ -84,7 +85,7 @@ export function Reminders({
                   />
                   Email me at {account}
                 </label>
-                {!saved.verified && <p>Verify your account email before enabling reminders.</p>}
+                {!saved.verified && account && <VerifyReminderEmail email={account} />}
               </>
             ) : (
               <p>

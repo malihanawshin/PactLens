@@ -25,20 +25,24 @@ export async function updateContract(id: string, value: unknown) {
 }
 
 import { preferences } from "../db/reminders";
-import { configured } from "../lib/resend";
+import { configured, personalWorkspace } from "../lib/resend";
 async function reminderAccount() {
   if (!auth || !process.env.DATABASE_URL) throw Error("Sign in required");
   const { data, error } = await auth.getSession();
   if (error || !data?.user) throw Error("Sign in required");
+  const scope = personalWorkspace();
+  if (scope !== undefined && scope !== workspaceFor(data)) return null;
   return preferences(drizzle(process.env.DATABASE_URL), data.user);
 }
 export async function loadReminders() {
   if (!configured()) return null;
-  return (await reminderAccount()).read();
+  const account = await reminderAccount();
+  return account ? account.read() : null;
 }
 export async function saveReminders(value: unknown) {
   if (!configured()) throw Error("Reminders unavailable");
   const account = await reminderAccount();
+  if (!account) throw Error("Reminders unavailable");
   await account.save(value);
   return account.read();
 }

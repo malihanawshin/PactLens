@@ -39,3 +39,16 @@ test("live delivery requires sender and key and cannot be enabled on previews", 
   assert.deepEqual(configurationErrors({ VERCEL_ENV: "preview" }), []);
   assert.ok(configurationErrors({ ...settings, REMINDER_MODE: "send" }).length);
 });
+test("Resend's test sender requires an explicit personal workspace and never runs on previews", () => {
+  const config = {
+    ...settings,
+    REMINDER_MODE: "personal-test",
+    REMINDER_FROM: "PactLens <onboarding@resend.dev>",
+    RESEND_API_KEY: "fake",
+  };
+  assert.ok(configurationErrors(config).length);
+  const scoped = { ...config, REMINDER_WORKSPACE: "c".repeat(64) };
+  assert.deepEqual(configurationErrors(scoped), []);
+  assert.ok(configurationErrors({ ...scoped, VERCEL_ENV: "preview" }).length);
+  assert.ok(configurationErrors({ ...scoped, REMINDER_MODE: "live" }).length);
+});

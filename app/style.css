@@ -811,3 +811,15 @@ dialog {
     gap: 0;
   }
 }
+
+.reminder-card .verify-email {
+  display: grid;
+  gap: 10px;
+}
+.reminder-card .verify-email label {
+  display: grid;
+}
+.reminder-card .verify-email input {
+  width: 100%;
+  height: auto;
+}

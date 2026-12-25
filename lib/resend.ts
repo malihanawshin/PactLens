@@ -1,7 +1,18 @@
 import type { Delivery } from "../db/reminders";
+export function personalWorkspace() {
+  return process.env.REMINDER_MODE === "personal-test"
+    ? (process.env.REMINDER_WORKSPACE?.trim() ?? "")
+    : undefined;
+}
 export function configured() {
+  const scope = personalWorkspace();
+  const sender = process.env.REMINDER_FROM?.trim();
+
   return Boolean(
-    process.env.REMINDER_MODE === "live" &&
+    process.env.VERCEL_ENV !== "preview" &&
+    (scope !== undefined
+      ? /^[a-f0-9]{64}$/.test(scope) && sender === "PactLens <onboarding@resend.dev>"
+      : process.env.REMINDER_MODE === "live" && !sender?.toLowerCase().includes("@resend.dev")) &&
     process.env.RESEND_API_KEY?.trim() &&
     process.env.REMINDER_FROM?.trim() &&
     process.env.CRON_SECRET?.length &&

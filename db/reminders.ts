@@ -61,6 +61,7 @@ export async function monitor(
   db: Database,
   now: Date,
   send?: (delivery: Delivery) => Promise<void>,
+  onlyWorkspace?: string,
 ) {
   const day = now.toISOString().slice(0, 10);
   const result = { preview: !send, due: 0, digests: 0, accepted: 0, skipped: 0, failed: 0 };
@@ -86,6 +87,7 @@ export async function monitor(
     .where(
       and(
         eq(prefs.enabled, true),
+        onlyWorkspace === undefined ? undefined : eq(prefs.workspace, onlyWorkspace),
         eq(users.verified, true),
         sql`${users.banned} is not true`,
         isNotNull(users.email),
