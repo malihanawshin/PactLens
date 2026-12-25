@@ -1,6 +1,8 @@
 import type { Plan } from "../lib/spend";
 import {
   pgTable,
+  boolean,
+  primaryKey,
   jsonb,
   uuid,
   text,
@@ -43,5 +45,37 @@ export const contracts = pgTable(
       sql`${t.renewal} in ('unknown','automatic','manual') and (${t.renewalMonths} is null or (${t.renewal}='automatic' and ${t.renewalMonths} between 1 and 120))`,
     ),
     check("notice_range", sql`${t.notice} between 0 and 3650`),
+  ],
+);
+
+export const reminderPreferences = pgTable(
+  "reminder_preferences",
+  {
+    workspace: text("workspace_hash").primaryKey(),
+    userId: uuid("user_id").notNull(),
+    enabled: boolean().notNull().default(false),
+    days: integer("lead_days").array().notNull(),
+    updated: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    check(
+      "valid_leads",
+      sql`cardinality(${t.days}) between 1 and 5 and ${t.days} <@ ARRAY[90,30,7,1,0]`,
+    ),
+  ],
+);
+
+export const reminderRuns = pgTable(
+  "reminder_runs",
+  {
+    workspace: text("workspace_hash").notNull(),
+    day: date("run_day").notNull(),
+    status: text({ enum: ["pending", "accepted", "failed"] }).notNull(),
+    count: integer("deadline_count").notNull(),
+    updated: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.workspace, t.day] }),
+    check("valid_run_status", sql`${t.status} in ('pending','accepted','failed')`),
   ],
 );

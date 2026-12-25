@@ -7,6 +7,7 @@ import { timeline, shift } from "../lib/dates.mjs";
 
 import { ImportPdf, Evidence, type Review } from "./pdf-import";
 import { Pricing, Subscriptions, pricingData } from "./subscriptions";
+import { Reminders } from "./reminders";
 import { Assistant } from "./assistant";
 import { SignOut } from "./identity";
 import type { Contract } from "../db/store";
@@ -220,8 +221,28 @@ export default function Dashboard({
           >
             Assistant
           </button>
+          <button
+            aria-pressed={tab === "reminders"}
+            onClick={() => {
+              location.hash = "reminders";
+              setTab("reminders");
+            }}
+          >
+            Reminders
+          </button>
         </div>
-        {tab === "assistant" ? (
+        {tab === "reminders" ? (
+          busy || failed ? (
+            <p role="status">{error || "Loading workspace…"}</p>
+          ) : (
+            <Reminders
+              key={String(demo)}
+              rows={rows}
+              account={demo ? undefined : account}
+              demo={demo}
+            />
+          )
+        ) : tab === "assistant" ? (
           busy || failed ? (
             <p role="status">{error || "Loading workspace…"}</p>
           ) : (

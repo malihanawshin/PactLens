@@ -23,3 +23,22 @@ export async function removeContract(id: string) {
 export async function updateContract(id: string, value: unknown) {
   return (await repository()).update(id, value);
 }
+
+import { preferences } from "../db/reminders";
+import { configured } from "../lib/resend";
+async function reminderAccount() {
+  if (!auth || !process.env.DATABASE_URL) throw Error("Sign in required");
+  const { data, error } = await auth.getSession();
+  if (error || !data?.user) throw Error("Sign in required");
+  return preferences(drizzle(process.env.DATABASE_URL), data.user);
+}
+export async function loadReminders() {
+  if (!configured()) return null;
+  return (await reminderAccount()).read();
+}
+export async function saveReminders(value: unknown) {
+  if (!configured()) throw Error("Reminders unavailable");
+  const account = await reminderAccount();
+  await account.save(value);
+  return account.read();
+}

@@ -1,0 +1,245 @@
+{
+  "id": "e2f83111-7f02-4056-9583-9ad86a8450bb",
+  "prevId": "e94ae3d1-ec61-4a58-95ec-a1eb722acb9a",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.contracts": {
+      "name": "contracts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "workspace_hash": {
+          "name": "workspace_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vendor": {
+          "name": "vendor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "annual_eur": {
+          "name": "annual_eur",
+          "type": "numeric(11, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "term_end": {
+          "name": "term_end",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "notice_days": {
+          "name": "notice_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "notice_months": {
+          "name": "notice_months",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "renewal": {
+          "name": "renewal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'unknown'"
+        },
+        "renewal_months": {
+          "name": "renewal_months",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "subscription": {
+          "name": "subscription",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "contracts_workspace_idx": {
+          "name": "contracts_workspace_idx",
+          "columns": [
+            {
+              "expression": "workspace_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "vendor_length": {
+          "name": "vendor_length",
+          "value": "length(trim(\"contracts\".\"vendor\")) between 1 and 70"
+        },
+        "annual_range": {
+          "name": "annual_range",
+          "value": "\"contracts\".\"annual_eur\" between 0 and 999999999"
+        },
+        "notice_months_range": {
+          "name": "notice_months_range",
+          "value": "\"contracts\".\"notice_months\" is null or (\"contracts\".\"notice_days\"=0 and \"contracts\".\"notice_months\" between 1 and 120)"
+        },
+        "renewal_rule": {
+          "name": "renewal_rule",
+          "value": "\"contracts\".\"renewal\" in ('unknown','automatic','manual') and (\"contracts\".\"renewal_months\" is null or (\"contracts\".\"renewal\"='automatic' and \"contracts\".\"renewal_months\" between 1 and 120))"
+        },
+        "notice_range": {
+          "name": "notice_range",
+          "value": "\"contracts\".\"notice_days\" between 0 and 3650"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.reminder_preferences": {
+      "name": "reminder_preferences",
+      "schema": "",
+      "columns": {
+        "workspace_hash": {
+          "name": "workspace_hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "enabled": {
+          "name": "enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "lead_days": {
+          "name": "lead_days",
+          "type": "integer[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "valid_leads": {
+          "name": "valid_leads",
+          "value": "cardinality(\"reminder_preferences\".\"lead_days\") between 1 and 5 and \"reminder_preferences\".\"lead_days\" <@ ARRAY[90,30,7,1,0]"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.reminder_runs": {
+      "name": "reminder_runs",
+      "schema": "",
+      "columns": {
+        "workspace_hash": {
+          "name": "workspace_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "run_day": {
+          "name": "run_day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "deadline_count": {
+          "name": "deadline_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "reminder_runs_workspace_hash_run_day_pk": {
+          "name": "reminder_runs_workspace_hash_run_day_pk",
+          "columns": [
+            "workspace_hash",
+            "run_day"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "valid_run_status": {
+          "name": "valid_run_status",
+          "value": "\"reminder_runs\".\"status\" in ('pending','accepted','failed')"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

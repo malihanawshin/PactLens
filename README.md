@@ -77,6 +77,21 @@ PDF text and questions stay in browser memory. Changing the source clears the co
 
 If the database is configured but the Auth settings are missing, cloud access stays disabled.
 
+## Phase 8 · Deadline reminders
+
+Open [/demo#reminders](http://localhost:3000/demo#reminders) to preview a dated email using fictional contracts. Select 90, 30, 7 or 1 day before the notice deadline, or the deadline itself. Defaults are 90, 30 and 7 days. The preview is temporary and works without credentials. Run `npm test` to exercise migrations, simulated delivery and overlapping runs with in-memory PostgreSQL and a mock sender.
+
+The monitor uses UTC dates and the same calendar-month rules as the dashboard. Each verified, opted-in workspace gets at most one digest per matching day. A message contains vendor names, notice dates, term ends and automatic renewal flags. It excludes PDFs, prices and projected renewals. A check only covers that UTC day. Missed dates are not backfilled.
+
+### Activate later
+
+1. Configure the hosted workspace as described below. Check the target database and apply `npm run db:migrate` including `0003_reminders.sql`. The app needs read access to the Neon Auth user table on that branch.
+2. In Vercel production settings, generate a fresh `CRON_SECRET` with `openssl rand -hex 32`. Keep `REMINDER_MODE=preview` initially. All reminder variables are server-only. Never commit secrets.
+3. Deploy to production. [Vercel Cron](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs) calls `GET /api/cron/reminders` daily on the 08:00 UTC schedule in `vercel.json`. Check the function logs. For a manual read-only check after migration, use the same path with `?preview=1` and an Authorization header containing Bearer followed by the cron secret. It returns aggregate counts without claiming or sending any emails.
+4. Verify a sender domain in [Resend](https://resend.com/domains), create a sending-only key and set `RESEND_API_KEY` and `REMINDER_FROM` (an address on that domain). Set `REMINDER_MODE=live` and redeploy. Sign in with a verified email, open Reminders in My workspace, select email delivery and save. Uncheck and save to opt out.
+
+A database claim per workspace and UTC date prevents overlapping sends. Transient errors get one immediate retry using the same [Resend idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys). Accepted means provider acceptance, not inbox delivery. For a failed run, invoke the authenticated route again the same UTC day. Interrupted claims become eligible after five minutes. This small-workspace implementation sends sequentially within a 60-second function budget. For larger volumes, queue deliveries and enforce provider rate limits.
+
 ## Deploy
 
 Import only this repository into Vercel with the Next.js preset and default settings. Leave DATABASE_URL unset for the browser-only public demo. For a hosted workspace, configure the database and Auth variables in Vercel, use a unique production cookie secret, and add the exact deployment origin to Neon Auth. Follow the [Neon production checklist](https://neon.com/docs/auth/production-checklist) for email verification, SMTP and Google credentials. Keep private documents outside this repository.
@@ -85,5 +100,4 @@ Import only this repository into Vercel with the Next.js preset and default sett
 
 1. Add password recovery and email verification screens.
 2. Support contract-specific quarter-end and business-day rules.
-3. Use a protected Vercel Cron route to check daily for upcoming deadlines. Track deliveries to avoid duplicate reminders.
-4. Expand extraction tests to cover multi-column layouts and scans.
+3. Expand extraction tests to cover multi-column layouts and scans.
