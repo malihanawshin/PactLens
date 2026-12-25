@@ -92,9 +92,9 @@ The monitor uses UTC dates and the same calendar-month rules as the dashboard. E
 
 A database claim per workspace and UTC date prevents overlapping sends. Transient errors get one immediate retry using the same [Resend idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys). Accepted means provider acceptance, not inbox delivery. For a failed run, invoke the authenticated route again the same UTC day. Interrupted claims become eligible after five minutes. This small-workspace implementation sends sequentially within a 60-second function budget. For larger volumes, queue deliveries and enforce provider rate limits.
 
-## Deploy
+## Vercel deployment
 
-Import only this repository into Vercel with the Next.js preset and default settings. Leave DATABASE_URL unset for the browser-only public demo. For a hosted workspace, configure the database and Auth variables in Vercel, use a unique production cookie secret, and add the exact deployment origin to Neon Auth. Follow the [Neon production checklist](https://neon.com/docs/auth/production-checklist) for email verification, SMTP and Google credentials. Keep private documents outside this repository.
+Follow the [production deployment checklist](DEPLOYMENT.md) for environment settings, Neon Auth, migrations, smoke tests and rollback. Vercel production builds require the cloud workspace settings and a cron secret. Credential-free preview deployments and local browser-only builds remain available. Live reminder delivery is optional.
 
 ## Roadmap
 
